@@ -16,7 +16,7 @@ A cross-platform CLI tool to manage and execute your helper scripts, replacing m
    ```bash
    cargo install --path .
    ```
-   This will install the `helper-cli` binary to your cargo bin path (usually `~/.cargo/bin`).
+   This will install the `helper` binary to your cargo bin path (usually `~/.cargo/bin`).
 
 ## Usage
 
@@ -50,8 +50,58 @@ helper remove
 helper run <script_name>
 ```
 
+### Testing with Example Scripts
+
+This repository includes an `example_scripts` directory with sample shell, Python, and Node.js scripts to help you get started and test the `helper` CLI.
+
+1.  **Register the Example Scripts:**
+    Use the `helper add` command to register each of these scripts. When prompted, provide the following details:
+
+    *   **For `greet.sh`:**
+        -   **Script Name**: `greet`
+        -   **Command**: `bash ./example_scripts/greet.sh`
+        -   **Description**: 인사하는 쉘 스크립트
+
+    *   **For `calc.py`:**
+        -   **Script Name**: `calc`
+        -   **Command**: `python3 ./example_scripts/calc.py`
+        -   **Description**: 두 숫자를 더하기 (예: 10 20)
+
+    *   **For `info.js`:**
+        -   **Script Name**: `info`
+        -   **Command**: `node ./example_scripts/info.js`
+        -   **Description**: JS 정보 출력
+
+    Example of adding `greet` script:
+    ```bash
+    helper add
+    # Follow prompts:
+    # Script Name (alias): greet
+    # Command to execute (e.g., 'node ./scripts/myscript.js'): bash ./example_scripts/greet.sh
+    # Description (optional): 인사하는 쉘 스크립트
+    ```
+    Repeat this for `calc` and `info`.
+
+2.  **Run the Example Scripts:**
+    Once registered, you can run them in interactive mode or directly:
+
+    *   **Interactive Mode:**
+        ```bash
+        helper
+        ```
+        Select `greet`, `calc`, or `info` from the list. When prompted for parameters:
+        -   `greet`: Type your name (e.g., `World` or `Jaeho`)
+        -   `calc`: Type two numbers (e.g., `10 20`)
+        -   `info`: Type any arguments you want (e.g., `first_arg second_arg`)
+
+    *   **Direct Run (e.g., `greet`):**
+        ```bash
+        helper run greet
+        # When prompted for parameters, type your name
+        ```
+
 ## Configuration
 Scripts are stored in `scripts.json` in your system's standard configuration directory:
-- **macOS**: `~/Library/Application Support/helper-cli/scripts.json`
-- **Linux**: `~/.config/helper-cli/scripts.json`
-- **Windows**: `%APPDATA%\helper-cli\scripts.json`
+- **macOS**: `~/Library/Application Support/helper/scripts.json`
+- **Linux**: `~/.config/helper/scripts.json`
+- **Windows**: `%APPDATA%\helper\scripts.json`
