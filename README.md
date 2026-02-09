@@ -40,6 +40,12 @@ helper add
 helper list
 ```
 
+### Edit a Script
+```bash
+helper edit
+```
+Select a script to modify. You can update its name, command, or description. Press Enter to keep the current value.
+
 ### Remove a Script
 ```bash
 helper remove
