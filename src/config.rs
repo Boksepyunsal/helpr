@@ -48,6 +48,15 @@ impl Config {
             None
         }
     }
+
+    pub fn update_script(&mut self, index: usize, script: Script) -> bool {
+        if index < self.scripts.len() {
+            self.scripts[index] = script;
+            true
+        } else {
+            false
+        }
+    }
 }
 
 fn get_config_path() -> Result<PathBuf> {

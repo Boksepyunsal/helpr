@@ -20,6 +20,8 @@ enum Commands {
     Add,
     /// List all registered scripts
     List,
+    /// Edit a registered script
+    Edit,
     /// Remove a registered script
     Remove,
     /// Execute a script directly by name
@@ -36,6 +38,7 @@ fn main() -> anyhow::Result<()> {
     match &cli.command {
         Some(Commands::Add) => add_script(&mut config)?,
         Some(Commands::List) => list_scripts(&config),
+        Some(Commands::Edit) => edit_script(&mut config)?,
         Some(Commands::Remove) => remove_script(&mut config)?,
         Some(Commands::Run { name }) => run_script_by_name(&config, name)?,
         None => interactive_mode(&config)?,
@@ -69,6 +72,66 @@ fn add_script(config: &mut Config) -> anyhow::Result<()> {
     config.add_script(script);
     config.save()?;
     println!("{}", "Script added successfully!".green());
+    Ok(())
+}
+
+fn edit_script(config: &mut Config) -> anyhow::Result<()> {
+    if config.scripts.is_empty() {
+        println!("{}", "No scripts to edit.".yellow());
+        return Ok(());
+    }
+
+    let items: Vec<String> = config.scripts
+        .iter()
+        .map(|s| {
+            if let Some(desc) = &s.description {
+                format!("{: <20}  {}", s.name, desc)
+            } else {
+                format!("{}", s.name)
+            }
+        })
+        .collect();
+
+    let selection = FuzzySelect::with_theme(&ColorfulTheme::default())
+        .with_prompt("Select a script to edit")
+        .default(0)
+        .items(&items)
+        .interact()?;
+
+    let old_script = &config.scripts[selection];
+
+    println!("{}", "Editing script. Press Enter to keep current value.".cyan());
+
+    let name: String = Input::with_theme(&ColorfulTheme::default())
+        .with_prompt("Script Name (alias)")
+        .default(old_script.name.clone())
+        .interact_text()?;
+
+    let command: String = Input::with_theme(&ColorfulTheme::default())
+        .with_prompt("Command to execute")
+        .default(old_script.command.clone())
+        .interact_text()?;
+
+    let description_default = old_script.description.clone().unwrap_or_default();
+    let description: String = Input::with_theme(&ColorfulTheme::default())
+        .with_prompt("Description (optional)")
+        .default(description_default)
+        .allow_empty(true)
+        .interact_text()?;
+
+    let new_script = Script {
+        name,
+        command,
+        description: if description.is_empty() { None } else { Some(description) },
+    };
+
+    if config.update_script(selection, new_script) {
+        config.save()?;
+        println!("{}", "Script updated successfully!".green());
+    } else {
+        println!("{}", "Failed to update script.".red());
+    }
+
     Ok(())
 }
 
