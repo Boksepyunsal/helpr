@@ -12,6 +12,10 @@ use config::{Config, Script};
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
+
+    /// Internal use: output the command to a file for shell evaluation
+    #[arg(long, hide = true)]
+    out: Option<std::path::PathBuf>,
 }
 
 #[derive(Subcommand)]
@@ -29,6 +33,11 @@ enum Commands {
         /// Name of the script to run
         name: String,
     },
+    /// Initialize shell integration
+    Init {
+        /// Shell type (bash, zsh, powershell)
+        shell: String,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -40,8 +49,9 @@ fn main() -> anyhow::Result<()> {
         Some(Commands::List) => list_scripts(&config),
         Some(Commands::Edit) => edit_script(&mut config)?,
         Some(Commands::Remove) => remove_script(&mut config)?,
-        Some(Commands::Run { name }) => run_script_by_name(&config, name)?,
-        None => interactive_mode(&config)?,
+        Some(Commands::Run { name }) => run_script_by_name(&config, name, cli.out.as_ref())?,
+        Some(Commands::Init { shell }) => init_shell(shell)?,
+        None => interactive_mode(&config, cli.out.as_ref())?,
     }
 
     Ok(())
@@ -175,16 +185,16 @@ fn remove_script(config: &mut Config) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn run_script_by_name(config: &Config, name: &str) -> anyhow::Result<()> {
+fn run_script_by_name(config: &Config, name: &str, out_file: Option<&std::path::PathBuf>) -> anyhow::Result<()> {
     if let Some(script) = config.scripts.iter().find(|s| s.name == name) {
-        execute_script(script)?;
+        execute_script(script, out_file)?;
     } else {
         println!("{}", format!("Script '{}' not found.", name).red());
     }
     Ok(())
 }
 
-fn interactive_mode(config: &Config) -> anyhow::Result<()> {
+fn interactive_mode(config: &Config, out_file: Option<&std::path::PathBuf>) -> anyhow::Result<()> {
     if config.scripts.is_empty() {
         println!("{}", "No scripts registered.".yellow());
         println!("Use '{}' to add your first script.", "helper add".bold());
@@ -209,12 +219,12 @@ fn interactive_mode(config: &Config) -> anyhow::Result<()> {
         .interact()?;
 
     let script = &config.scripts[selection];
-    execute_script(script)?;
+    execute_script(script, out_file)?;
 
     Ok(())
 }
 
-fn execute_script(script: &Script) -> anyhow::Result<()> {
+fn execute_script(script: &Script, out_file: Option<&std::path::PathBuf>) -> anyhow::Result<()> {
     println!("\nExecuting: {}", script.name.green().bold());
     println!("Command: {}", script.command.dimmed());
 
@@ -229,6 +239,12 @@ fn execute_script(script: &Script) -> anyhow::Result<()> {
     } else {
         format!("{} {}", script.command, args_input)
     };
+
+    if let Some(path) = out_file {
+        std::fs::write(path, &final_command)?;
+        println!("{}", "Command prepared for shell execution.".cyan());
+        return Ok(());
+    }
 
     println!("Running: {}\n", final_command.cyan());
 
@@ -255,5 +271,42 @@ fn execute_script(script: &Script) -> anyhow::Result<()> {
         println!("{}", "Script execution finished successfully.".green());
     }
 
+    Ok(())
+}
+
+fn init_shell(shell: &str) -> anyhow::Result<()> {
+    match shell.to_lowercase().as_str() {
+        "powershell" | "pwsh" => {
+            println!(r#"function h {{
+    $tmp = [System.IO.Path]::GetTempFileName()
+    try {{
+        # Find the executable path
+        $exe = (Get-Command helper).Source
+        & $exe --out $tmp @args
+        if (Test-Path $tmp) {{
+            $cmd = Get-Content $tmp
+            if ($cmd) {{
+                Invoke-Expression $cmd
+            }}
+        }}
+    }} finally {{
+        if (Test-Path $tmp) {{ Remove-Item $tmp }}
+    }}
+}}"#);
+        }
+        "bash" | "zsh" => {
+            println!(r#"h() {{
+    local tmp=$(mktemp)
+    helper --out "$tmp" "$@"
+    if [ -s "$tmp" ]; then
+        eval "$(cat "$tmp")"
+    fi
+    rm -f "$tmp"
+}}"#);
+        }
+        _ => {
+            println!("Unsupported shell: {}. Supported shells: bash, zsh, powershell", shell);
+        }
+    }
     Ok(())
 }
