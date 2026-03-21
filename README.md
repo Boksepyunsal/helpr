@@ -106,6 +106,52 @@ This repository includes an `example_scripts` directory with sample shell, Pytho
         # When prompted for parameters, type your name
         ```
 
+### Shell Integration (for `cd` and directory-changing scripts)
+
+When a script contains a `cd` command, running it via `helper` won't change your actual shell's working directory — because `helper` runs in a subprocess. To fix this, use `helper init` to set up a shell wrapper function `h`.
+
+**1. Generate the integration snippet:**
+
+```bash
+# For bash or zsh
+helper init bash
+
+# For zsh
+helper init zsh
+
+# For PowerShell
+helper init powershell
+```
+
+**2. Add the output to your shell profile:**
+
+- **bash**: append to `~/.bashrc` or `~/.bash_profile`
+- **zsh**: append to `~/.zshrc`
+- **PowerShell**: append to your `$PROFILE`
+
+Example (bash/zsh):
+```bash
+helper init bash >> ~/.bashrc
+source ~/.bashrc
+```
+
+Example (PowerShell):
+```powershell
+helper init powershell >> $PROFILE
+. $PROFILE
+```
+
+**3. Use `h` instead of `helper`:**
+
+```bash
+h              # interactive mode
+h run <name>   # run a script by name
+```
+
+The `h` wrapper captures the command output via a temp file and `eval`s it in the current shell, so directory changes (and any other shell-level side effects) take effect immediately.
+
+> **Note**: `helper` itself still works for all other commands (`add`, `list`, `edit`, `remove`, `init`). Only use `h` when you need shell-level evaluation (e.g., scripts that `cd` into a directory).
+
 ## Configuration
 Scripts are stored in `scripts.json` in your system's standard configuration directory:
 - **macOS**: `~/Library/Application Support/helper/scripts.json`
